@@ -7,16 +7,33 @@ export interface FormConfig {
 }
 
 export interface CardData {
-    name: string,
-    link: string
-}
+    _id: string;
+    name: string;
+    link: string;
+    owner: string;
+    createdAt: string;
+    isLiked: boolean;
+  }
+
+export interface CardFormData {
+       name: string;
+       link: string;
+     }
 
 export interface UserData {
     name: string;
-    description: string;
+    about: string;
+    avatar: string;
+    _id: string;
+}
+
+export interface UserFormData {
+    name: string;
+    about: string;
 }
 
 export interface UserSelector {
     nameSelector: string;
     descriptionSelector: string;
+    avatarSelector: string;
 }

@@ -1,14 +1,57 @@
 import { FormValidator } from "./components/FormValidator.js";
-import { defaultFormConfig, initialCards } from "./utils/constants.js";
+import { defaultFormConfig } from "./utils/constants.js";
 import { Card } from "./components/Card.js";
 import { Section } from "./components/Section.js";
-import type { CardData, UserData } from "./types/types.js";
+import type { CardData, CardFormData, UserData, UserFormData } from "./types/types.js";
 import { PopupWithImage } from "./components/PopupWithImage.js";
 import { PopupWithForm } from "./components/PopupWithForm.js";
+import { PopupWithConfirmation } from "./components/PopupWithConfirmation.js";
 import { UserInfo } from "./components/UserInfo.js";
+import { token } from "./utils/token.js";
+import { Api } from "./components/Api.js";
 
 let profileForm: FormValidator | null = null;
 let cardForm: FormValidator | null = null;
+let section: Section<CardData> | null = null;
+let currentUserId = ""
+
+const pendingDelete: {
+  card: CardData | null;
+  element: HTMLLIElement | null;
+} = {
+  card: null,
+  element: null,
+};
+
+const api = new Api({
+  baseUrl: "https://around-api.es.tripleten-services.com/v1",
+  headers: {
+    authorization: token,
+    "Content-Type": "application/json",
+  }
+});
+
+const popupWithConfirmation = new PopupWithConfirmation(
+  "#confirmation-popup",
+  async () => {
+    const card = pendingDelete.card;
+    const element = pendingDelete.element;
+    
+    if (!card || !element) return;
+
+    await api.deleteCard(card._id);
+    element.remove();
+  },
+);
+
+popupWithConfirmation.setEventListeners();
+
+function handleDeleteClick(data:CardData, element: HTMLLIElement) {
+  pendingDelete.card = data;
+  pendingDelete.element = element;
+
+  popupWithConfirmation.open();
+}
 
 /* Profile section */
 
@@ -21,18 +64,61 @@ const profileModalForm = document.querySelector<HTMLFormElement>("#edit-profile-
 const userInfo = new UserInfo({
   nameSelector: ".profile__title",
   descriptionSelector: ".profile__description",
+  avatarSelector: ".profile__image",
 });
+let avatarForm: FormValidator | null = null;
+const avatarEditButton = document.querySelector<HTMLButtonElement>(".profile__image-edit-button");
+const avatarModalForm = document.querySelector<HTMLFormElement>("#avatar-form");
+
+if (avatarModalForm) {
+  avatarForm = new FormValidator(defaultFormConfig, avatarModalForm);
+  avatarForm.enableValidation();
+}
 
 if (profileModalForm) {
   profileForm = new FormValidator(defaultFormConfig, profileModalForm);
   profileForm.enableValidation();
 }
 
+async function initializeApp(): Promise<void> {
+  try {
+    const [userData, initialCards] = await Promise.all([
+      api.getUserInfo(),
+      api.getInitialCards(),
+    ]);
+    userInfo.setUserInfo(userData);
+
+    currentUserId = userData._id;
+
+    section = new Section<CardData>(
+      {
+        items: initialCards,
+        renderer: (item) => {
+          const card = new Card(
+            item,
+            "#card__template",
+            currentUserId,
+            handleCardClick,
+            handleDeleteClick,
+            handleLikeClick
+          );
+          section?.addItem(card.getElement());
+        },
+      },
+      ".cards__list",
+    );
+    section?.renderItems();
+  } catch (err) {
+    console.error("Fallo al cargar los datos iniciales:", err);
+  }
+}
+
+
 function fillProfileForm() {
   const userData = userInfo.getUserInfo();
   if (nameInput && descriptionInput) {
     nameInput.value = userData.name;
-    descriptionInput.value = userData.description;
+    descriptionInput.value = userData.about;
   }
 }
 
@@ -42,25 +128,43 @@ function handleOpenEditModal() {
   popupWithProfileForm.open();
 }
 
-function handleProfileFormSubmit(values: Record<string, string>) {
-  if (profileModalForm?.checkValidity() === true) {
-    const userData: UserData = {
-      name: values.name,
-      description: values.description,
-    };
-
-    userInfo.setUserInfo(userData);
+async function handleAvatarFormSubmit(data:Record<string, string>) {
+  if (avatarModalForm?.checkValidity()) {
+    const avatarUpdate = await api.updateAvatar(data.avatar);
+    userInfo.setUserInfo(avatarUpdate);
   }
 }
+
+async function handleProfileFormSubmit(values: Record<string, string>) {
+  if (profileModalForm?.checkValidity() === true) {
+    const userData: UserFormData = {
+      name: values.name,
+      about: values.description,
+    };
+
+    const profileEdit = await api.updateUserInfo(userData);
+
+    userInfo.setUserInfo(profileEdit);
+  }
+}
+
+const popupWithAvatarForm = new PopupWithForm("#avatar-popup", handleAvatarFormSubmit);
+popupWithAvatarForm.setEventListeners();
+
+avatarEditButton?.addEventListener("click", () => {
+  avatarModalForm?.reset();
+  avatarForm?.resetValidation();
+  popupWithAvatarForm.open();
+});
 
 const popupWithProfileForm = new PopupWithForm("#edit-popup", handleProfileFormSubmit);
 popupWithProfileForm.setEventListeners();
 
-if (editProfileButton) {
-  editProfileButton.addEventListener("click", function () {
-    handleOpenEditModal();
-  });
-}
+editProfileButton?.addEventListener("click", function () {
+  handleOpenEditModal();
+});
+
+
 
 /* Cards section */
 
@@ -71,18 +175,10 @@ function handleCardClick(data: CardData) {
   popupWithProfileImage.open(data);
 }
 
-const section = new Section<CardData>(
-  {
-    items: initialCards,
-    renderer: (item) => {
-      const card = new Card(item, "#card__template", handleCardClick);
-      section.addItem(card.getElement());
-    },
-  },
-  ".cards__list",
-);
+function handleLikeClick(data:CardData): Promise<CardData> {
+  return api.changeLikeStatus(data._id, data.isLiked)
+}
 
-section.renderItems();
 
 /* Add Card Form */
 
@@ -94,14 +190,19 @@ if (cardModalForm) {
   cardForm.enableValidation();
 }
 
-function handleCardFormSubmit(values: Record<string, string>): void {
-  const newCardData: CardData = {
+async function handleCardFormSubmit(values: Record<string, string>): Promise<void> {
+  if (cardModalForm?.checkValidity() !== true) {
+    return;
+  }
+  const newCardData: CardFormData = {
     name: values["place-name"],
     link: values.link,
   };
 
-  const newCard = new Card(newCardData, "#card__template", handleCardClick);
-  section.addItem(newCard.getElement());
+  const sendCardAwait = await api.addCard(newCardData);
+
+  const newCard = new Card(sendCardAwait, "#card__template", currentUserId, handleCardClick, handleDeleteClick, handleLikeClick);
+  section?.addItem(newCard.getElement());
 }
 
 const popupWithCardForm = new PopupWithForm("#new-card-popup", handleCardFormSubmit);
@@ -112,3 +213,5 @@ cardOpenButtonForm?.addEventListener("click", function () {
   cardForm?.resetValidation();
   popupWithCardForm.open();
 });
+
+initializeApp();

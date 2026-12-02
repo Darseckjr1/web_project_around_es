@@ -43,13 +43,34 @@
   border-radius: 50%;
   object-fit: cover;
   background-position: center;
+}
+
+.profile__image-container {
+  position: relative;
+  width: 120px;
+  height: 120px;
   margin-right: 29px;
+}
+
+.profile__image-edit-button {
+  position: absolute;
+  inset: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.5) url("../../images/edit-icon.svg") center / 26px
+    no-repeat;
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+.profile__image-edit-button:hover {
+  opacity: 1;
 }
 
 .profile__add-button {
   width: 150px;
   height: 50px;
-  background: transparent url("../images/add-icon.svg") center no-repeat;
+  background: transparent url("/public/images/add-icon.svg") center no-repeat;
   background-size: 22px;
   border-radius: 2px;
   border: 2px solid #fff;
@@ -64,7 +85,7 @@
 .profile__edit-button {
   width: 24px;
   height: 24px;
-  background: transparent url("../images/edit-icon.svg") center no-repeat;
+  background: transparent url("/public/images/edit-icon.svg") center no-repeat;
   background-size: 10px 10px;
   border: 1px solid #fff;
   grid-area: button;
@@ -120,7 +141,7 @@
     max-width: 282px;
   }
 
-  .profile__image {
+  .profile__image-container {
     margin-right: 0;
   }
 

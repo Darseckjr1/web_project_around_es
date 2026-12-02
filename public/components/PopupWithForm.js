@@ -17,10 +17,25 @@ export class PopupWithForm extends Popup {
         super.setEventListeners();
         const form = this.popupElement.querySelector(".popup__form");
         if (form) {
-            form.addEventListener("submit", (event) => {
+            form.addEventListener("submit", async (event) => {
                 event.preventDefault();
-                this.formSubmit(this.getInputValues());
-                this.close();
+                const button = form.querySelector(".popup__button");
+                const originalButtonText = button?.textContent;
+                try {
+                    if (button) {
+                        button.textContent = "Guardando...";
+                    }
+                    await this.formSubmit(this.getInputValues());
+                    this.close();
+                }
+                catch (error) {
+                    console.error(error);
+                }
+                finally {
+                    if (button) {
+                        button.textContent = originalButtonText ?? "";
+                    }
+                }
             });
         }
     }

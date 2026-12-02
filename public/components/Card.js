@@ -3,10 +3,16 @@ export class Card {
     templateSelector;
     handleCardClick;
     element;
-    constructor(data, templateSelector, handleCardClick) {
+    handleDeleteClick;
+    currentUserId;
+    handleLikeClick;
+    constructor(data, templateSelector, currentUserId, handleCardClick, handleDeleteClick, handleLikeClick) {
         this.data = data;
         this.templateSelector = templateSelector;
+        this.currentUserId = currentUserId;
         this.handleCardClick = handleCardClick;
+        this.handleDeleteClick = handleDeleteClick;
+        this.handleLikeClick = handleLikeClick;
         const cardTemplate = document.querySelector(this.templateSelector);
         if (!cardTemplate) {
             throw new Error("No se encontró la plantilla");
@@ -27,12 +33,25 @@ export class Card {
             cardImage.addEventListener("click", () => {
                 this.handleCardClick(this.data);
             });
-            cardLikeButton.addEventListener("click", () => {
-                cardLikeButton.classList.toggle("card__like-button_is-active");
+            cardLikeButton.classList.toggle("card__like-button_is-active", this.data.isLiked);
+            cardLikeButton.addEventListener("click", async () => {
+                try {
+                    const updatedCard = await this.handleLikeClick(this.data);
+                    this.data = updatedCard;
+                    cardLikeButton.classList.toggle("card__like-button_is-active", this.data.isLiked);
+                }
+                catch (error) {
+                    console.error(error);
+                }
             });
-            cardDeleteButton.addEventListener("click", () => {
-                this.element.remove();
-            });
+            if (this.data.owner === this.currentUserId) {
+                cardDeleteButton.addEventListener("click", () => {
+                    this.handleDeleteClick(this.data, this.element);
+                });
+            }
+            else {
+                cardDeleteButton.remove();
+            }
         }
     }
     setCardContent() {

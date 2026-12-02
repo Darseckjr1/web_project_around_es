@@ -5,15 +5,24 @@ export class Card {
     private templateSelector: string;
     private handleCardClick: (data: CardData) => void;
     private element: HTMLLIElement;
+    private handleDeleteClick: (data: CardData, element: HTMLLIElement) => void;
+    private currentUserId: string;
+    private handleLikeClick: (data: CardData) => Promise<CardData>;
 
     constructor(
         data: CardData,
         templateSelector: string,
+        currentUserId: string,
         handleCardClick: (data: CardData) => void,
+        handleDeleteClick: (data: CardData, element: HTMLLIElement) => void,
+        handleLikeClick: (data: CardData) => Promise<CardData>,
     ) {
         this.data = data;
         this.templateSelector = templateSelector;
+        this.currentUserId = currentUserId;
         this.handleCardClick = handleCardClick;
+        this.handleDeleteClick = handleDeleteClick;
+        this.handleLikeClick = handleLikeClick;
 
         const cardTemplate = document.querySelector<HTMLTemplateElement>(this.templateSelector);
 
@@ -42,13 +51,29 @@ export class Card {
                 this.handleCardClick(this.data);
             });
 
-            cardLikeButton.addEventListener("click", () => {
-                cardLikeButton.classList.toggle("card__like-button_is-active");
+            cardLikeButton.classList.toggle(
+                "card__like-button_is-active",
+                this.data.isLiked,
+            );
+
+            cardLikeButton.addEventListener("click", async () => {
+                try {
+                    const updatedCard = await this.handleLikeClick(this.data);
+                    this.data = updatedCard;
+                    cardLikeButton.classList.toggle("card__like-button_is-active", this.data.isLiked);
+                } catch (error) {
+                    console.error(error);
+                }
             });
 
-            cardDeleteButton.addEventListener("click", () => {
-                this.element.remove();
-            });
+            if (this.data.owner === this.currentUserId) {
+                cardDeleteButton.addEventListener("click", () => {
+                    this.handleDeleteClick(this.data, this.element);
+                });
+            } else {
+                cardDeleteButton.remove();
+            }
+            
         }
     }
 

@@ -6,13 +6,15 @@ Around The U.S. es una página para compartir paisajes alrededor de U.S
 
 ## Funcionalidad
 
-El sitio web Around The U.S. nos da la posibilidad de cambiar sus elementos tales como el nombre y profesión de nuestro perfil, además de permitirnos agregar o eliminar tarjetas.
+Around The U.S. permite actualizar el nombre, la descripción y el avatar del perfil, además de agregar y eliminar tarjetas.
 
-También se agrego la función de indicar "Me gusta" a una imagen haciendo que el icono cambie de color.
+La aplicación se conecta a una API para guardar en el servidor los cambios realizados mediante los formularios. Así, la información se conserva al recargar la página.
 
-De igual manera si presionamos en el icono "Eliminar tarjeta" está se eliminará de nuestro perfil.
+También permite indicar que te gusta una tarjeta; al hacerlo, el icono cambia de color.
 
-Finalmente la función para ampliar las imágenes de la tarjetas; al hacer click sobre las tarjetas estás abriran un pop up con la imagen ampliada y su título, también aparecerá un botón para cerrar este popup.
+Al pulsar el icono de eliminar, se abre una ventana de confirmación. La tarjeta solo se elimina después de confirmar la acción.
+
+Por último, al hacer clic en la imagen de una tarjeta, se abre una ventana con la imagen ampliada y su título. Se puede cerrar con el botón correspondiente.
 
 ## Tecnologias Usadas
 
@@ -28,6 +30,7 @@ Finalmente la función para ampliar las imágenes de la tarjetas; al hacer click
 - Grid Layout
 - Git
 - GitHub
+- Fetch API
 
 ## Enlace
 

@@ -1,23 +1,29 @@
 export class UserInfo {
     nameElement;
     descriptionElement;
-    constructor({ nameSelector, descriptionSelector }) {
+    avatarElement;
+    constructor({ nameSelector, descriptionSelector, avatarSelector, }) {
         const name = document.querySelector(nameSelector);
         const description = document.querySelector(descriptionSelector);
-        if (!name || !description) {
+        const avatar = document.querySelector(avatarSelector);
+        if (!name || !description || !avatar) {
             throw new Error("No se encontro la informacion del usuario");
         }
         this.nameElement = name;
         this.descriptionElement = description;
+        this.avatarElement = avatar;
     }
     getUserInfo() {
         return {
             name: this.nameElement.textContent ?? "",
-            description: this.descriptionElement.textContent ?? "",
+            about: this.descriptionElement.textContent ?? "",
         };
     }
     setUserInfo(data) {
         this.nameElement.textContent = data.name;
-        this.descriptionElement.textContent = data.description;
+        this.descriptionElement.textContent = data.about;
+        if (data.avatar) {
+            this.avatarElement.src = data.avatar;
+        }
     }
 }
